@@ -1,1 +1,799 @@
-<!doctype html><title>placeholder</title></title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>英语跟读录音</title>
+<style>
+  button, select, input, label.filebtn { min-height: 2.75rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#eef0f2; --card:#ffffff; --ink:#1d1f24; --dim:#5c6270; --line:#e2e4e9;
+    --red:#c73e2c; --red-dark:#a93222; --gold:#c9a45c; --blue:#7fa8c9;
+    --studio:#17181d; --studio2:#23252d; --studio-text:#f4f1ea; --studio-dim:#a7abb8;
+    --ok:#1e8e5a; --warn:#b3261e;
+    --shadow:0 18px 44px rgba(29,31,36,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#101116; --card:#1b1c22; --ink:#f0eee8; --dim:#a7abb8; --line:#2c2e37;
+      --studio:#0c0d10; --studio2:#1e2027; --shadow:0 18px 44px rgba(0,0,0,.5); }
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(60rem 34rem at 8% -6%, rgba(127,168,201,.34), transparent 60%),
+      radial-gradient(52rem 30rem at 96% 4%, rgba(201,164,92,.30), transparent 60%),
+      radial-gradient(46rem 30rem at 50% 108%, rgba(199,62,44,.14), transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    body{ animation:bgdrift 22s ease-in-out infinite alternate; }
+    @keyframes bgdrift{ from{background-position:0 0,0 0,0 0,0 0} to{background-position:3rem 1.5rem,-3rem 2rem,0 -2rem,0 0} }
+    .rise{ animation:rise .7s cubic-bezier(.2,.8,.25,1) both; }
+    .rise2{ animation:rise .7s .12s cubic-bezier(.2,.8,.25,1) both; }
+    @keyframes rise{ from{opacity:0; transform:translateY(34px)} to{opacity:1; transform:none} }
+  }
+  main{ max-width:880px; margin:0 auto; padding:20px 16px 40px; }
+  h1,h2{ font-family:"Songti SC","STSong","SimSun",serif; margin:0; }
+  .top{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .seal{
+    width:56px;height:56px;border-radius:14px;background:var(--red);color:#fff;
+    display:flex;align-items:center;justify-content:center;flex:none;
+    font-family:"Songti SC","STSong",serif;font-size:30px;font-weight:900;
+    box-shadow:0 10px 24px rgba(199,62,44,.38);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .seal{ animation:floaty 2.8s ease-in-out infinite; }
+    @keyframes floaty{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+  }
+  .top h1{ font-size:30px; letter-spacing:.04em; }
+  .top p{ margin:4px 0 0; color:var(--dim); font-size:14px; }
+  .micbar{
+    margin-top:16px; background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:14px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; box-shadow:var(--shadow);
+  }
+  .dot{ width:13px;height:13px;border-radius:50%;background:#9aa0ad;flex:none; }
+  .dot.ok{ background:var(--ok); box-shadow:0 0 0 5px rgba(30,142,90,.18); }
+  .dot.bad{ background:var(--warn); box-shadow:0 0 0 5px rgba(179,38,30,.16); }
+  .dot.live{ background:var(--red); }
+  @media (prefers-reduced-motion: no-preference){
+    .dot.live{ animation:pulse 1s ease-in-out infinite; }
+    @keyframes pulse{ 50%{ box-shadow:0 0 0 8px rgba(199,62,44,.22);} }
+  }
+  #micStatus{ font-weight:700; font-size:15px; }
+  #micHint{ color:var(--dim); font-size:13px; flex:1 1 220px; line-height:1.5; }
+  button{ font:inherit; cursor:pointer; border:0; }
+  button:disabled{ opacity:.38; cursor:default; }
+  .btn{
+    border-radius:999px; padding:10px 20px; font-weight:800; font-size:15px;
+    background:var(--red); color:#fff; box-shadow:0 8px 20px rgba(199,62,44,.32);
+  }
+  .btn:active{ transform:scale(.97); }
+  .btn.ghost{ background:transparent; color:var(--ink); border:1.5px solid var(--line); box-shadow:none; }
+  .steps{ display:flex; gap:8px; margin:16px 0 0; flex-wrap:wrap; }
+  .steps span{
+    flex:1 1 150px; background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:10px 14px; font-size:14px; line-height:1.5;
+  }
+  .steps b{ color:var(--red); }
+  .lessons{ display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 12px; }
+  .lessons button{
+    border-radius:999px; padding:9px 16px; font-size:14px; font-weight:700;
+    background:var(--card); color:var(--ink); border:1.5px solid var(--line);
+  }
+  .lessons button.on{ background:var(--red); border-color:var(--red); color:#fff; }
+  .studio{
+    background:var(--studio); color:var(--studio-text); border-radius:24px; box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .studio-in{ padding:22px 20px 20px; }
+  @media(min-width:640px){ .studio-in{ padding:28px 30px 24px; } }
+  .meta{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .meta h2{ font-size:22px; }
+  .meta .en-title{ font-family:Georgia,serif; font-size:15px; color:var(--studio-dim); margin-left:8px; }
+  .meta p{ margin:5px 0 0; color:var(--studio-dim); font-size:13px; }
+  .badge{ background:var(--studio2); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; }
+  .prog{ height:6px; background:var(--studio2); border-radius:99px; margin-top:16px; overflow:hidden; }
+  .prog i{ display:block; height:100%; background:var(--gold); border-radius:99px; transition:width .5s; width:0; }
+  .who{ display:flex; gap:8px; align-items:center; margin-top:22px; font-size:12px; font-weight:700; color:var(--studio-dim); }
+  .who .tag{ background:var(--studio2); padding:4px 10px; border-radius:6px; }
+  .who .tag.mine{ background:var(--red); color:#fff; }
+  #sentence{
+    font-family:Georgia,"Times New Roman",serif; font-size:31px; line-height:1.32; margin:12px 0 0; font-weight:500;
+  }
+  @media(min-width:640px){ #sentence{ font-size:38px; } }
+  #sentence.blind{ filter:blur(11px); user-select:none; }
+  #zh{ color:var(--studio-dim); font-size:16px; margin:12px 0 0; line-height:1.6; }
+  #focus{ color:var(--gold); font-size:14px; margin:8px 0 0; line-height:1.6; }
+  .playrow{ display:flex; align-items:center; gap:10px; margin-top:22px; }
+  .navbtn{
+    width:50px;height:50px;border-radius:50%;background:var(--studio2);color:var(--studio-text);
+    display:flex;align-items:center;justify-content:center;flex:none;font-size:18px;
+  }
+  .audiowrap{ flex:1; min-width:0; background:var(--studio2); border-radius:999px; padding:4px; transition:box-shadow .3s, background .3s; }
+  .audiowrap.tapme{ background:var(--gold); box-shadow:0 0 0 6px rgba(201,164,92,.3); }
+  audio{ width:100%; display:block; }
+  .audiowrap audio{ height:48px; }
+  #playStatus{ text-align:center; color:var(--studio-dim); font-size:14px; margin:12px 0 0; min-height:20px; line-height:1.55; }
+  .opts{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px; font-size:13px; }
+  @media(min-width:640px){ .opts{ grid-template-columns:repeat(4,1fr); } }
+  .opts label{ display:flex; flex-direction:column; gap:5px; color:var(--studio-dim); }
+  .opts select{
+    background:var(--studio2); color:var(--studio-text); border:0; border-radius:10px; padding:10px; font:inherit; font-size:14px;
+  }
+  .opts .tog{
+    background:var(--studio2); color:var(--studio-text); border-radius:10px; padding:10px;
+    font-weight:700; font-size:14px; text-align:left; min-height:44px;
+  }
+  .opts .tog.on{ background:var(--gold); color:#241a05; }
+
+  /* ---- 录音台 ---- */
+  .recbox{
+    margin-top:22px; border:1.5px dashed rgba(201,164,92,.55); border-radius:20px; padding:20px 16px 16px;
+    text-align:center; background:rgba(255,255,255,.03);
+  }
+  .recbox h3{ margin:0; font-size:17px; font-family:"Songti SC","STSong",serif; letter-spacing:.06em; }
+  .recbox .sub{ color:var(--studio-dim); font-size:13px; margin:6px 0 0; line-height:1.6; }
+  #recBtn{
+    width:104px; height:104px; border-radius:50%; margin:18px auto 6px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:3px; color:#fff; font-weight:900; font-size:16px;
+    background:radial-gradient(circle at 32% 28%, #e05a44, var(--red) 58%, var(--red-dark));
+    box-shadow:0 16px 36px rgba(199,62,44,.45), inset 0 0 0 5px rgba(255,255,255,.16);
+    transition:transform .15s;
+  }
+  #recBtn:active{ transform:scale(.95); }
+  #recBtn.recording{ background:radial-gradient(circle at 32% 28%, #4a4d58, #26282f 65%); box-shadow:0 0 0 0 rgba(199,62,44,.5); }
+  @media (prefers-reduced-motion: no-preference){
+    #recBtn.recording{ animation:recpulse 1.2s ease-out infinite; }
+    @keyframes recpulse{ 0%{box-shadow:0 0 0 0 rgba(199,62,44,.55)} 100%{box-shadow:0 0 0 26px rgba(199,62,44,0)} }
+  }
+  #recTimer{ font-family:Georgia,serif; font-size:26px; min-height:32px; letter-spacing:.08em; }
+  #recState{ color:var(--studio-dim); font-size:14px; margin:2px 0 0; min-height:21px; line-height:1.55; }
+  .meter{ display:flex; align-items:flex-end; justify-content:center; gap:4px; height:44px; margin:12px auto 2px; max-width:340px; }
+  .meter i{ flex:1; background:var(--studio2); border-radius:3px; height:8%; transition:height .07s linear; }
+  .meter i.hot{ background:var(--gold); }
+  .meter i.peak{ background:var(--red); }
+  #recError{
+    display:none; text-align:left; background:rgba(199,62,44,.14); border:1px solid rgba(199,62,44,.5);
+    color:#ffb4a6; border-radius:14px; padding:13px 15px; font-size:14px; line-height:1.7; margin-top:14px;
+  }
+  .recalt{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  label.filebtn{
+    display:inline-flex; align-items:center; gap:7px; cursor:pointer; border-radius:999px; padding:10px 18px;
+    background:var(--studio2); color:var(--studio-text); font-weight:700; font-size:14px;
+  }
+  label.filebtn input{ position:absolute; opacity:0; width:1px; height:1px; }
+  .compare{
+    border-radius:999px; padding:10px 20px; font-weight:800; font-size:14px;
+    background:var(--gold); color:#241a05;
+  }
+  .compare:disabled{ opacity:.35; }
+  #takes{ margin-top:16px; display:flex; flex-direction:column; gap:10px; text-align:left; }
+  .take{
+    background:var(--studio2); border-radius:16px; padding:12px 14px;
+    display:flex; flex-direction:column; gap:9px;
+  }
+  .take.newest{ outline:2px solid var(--gold); }
+  .take .thead{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; font-size:13px; color:var(--studio-dim); }
+  .take .thead b{ color:var(--studio-text); font-size:14px; }
+  .take .thead .sp{ flex:1; }
+  .take audio{ height:42px; }
+  .mini{
+    border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; min-height:36px;
+    background:rgba(255,255,255,.09); color:var(--studio-text); text-decoration:none; display:inline-flex; align-items:center;
+  }
+  .sentlist{ list-style:none; margin:0; padding:6px 0; background:rgba(0,0,0,.28); }
+  .sentlist button{
+    width:100%; display:flex; gap:12px; align-items:flex-start; text-align:left; background:transparent;
+    color:var(--studio-text); padding:13px 20px; font-size:15px; line-height:1.5; min-height:48px;
+  }
+  .sentlist button.cur{ background:rgba(255,255,255,.09); }
+  .sentlist .num{
+    flex:none; width:25px;height:25px;border-radius:50%;background:var(--studio2);color:var(--studio-dim);
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-top:1px;
+  }
+  .sentlist .num.done{ background:var(--gold); color:#241a05; }
+  .sentlist .en{ font-family:Georgia,serif; flex:1; }
+  .sentlist .en.blind{ filter:blur(6px); user-select:none; }
+  .sentlist .recmark{ color:#ff8a76; font-size:12px; font-weight:800; flex:none; margin-top:3px; }
+  .foot{ color:var(--dim); font-size:13px; line-height:1.75; margin-top:18px; }
+  .foot b{ color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top rise">
+    <div class="seal" aria-hidden="true">说</div>
+    <div>
+      <h1>跟读录音</h1>
+      <p>听原声 → 点大红键录自己 → 立刻回听对比。2 号男声就是你要模仿的腔调。</p>
+    </div>
+  </div>
+
+  <div class="micbar rise" role="status">
+    <span class="dot" id="micDot" aria-hidden="true"></span>
+    <span id="micStatus">麦克风还没测</span>
+    <span id="micHint">先点「测麦克风」测一下：弹出授权就点「允许」。测通之后，下面大红键一点就能录。</span>
+    <button class="btn" id="micTestBtn" type="button">测麦克风</button>
+  </div>
+
+  <div class="steps rise2" aria-label="跟读三步">
+    <span><b>第 1 步 · 听</b><br>点原声播放条左边的播放键，连放 3 遍跟着念</span>
+    <span><b>第 2 步 · 录</b><br>点大红键开口念，念完再点一下停</span>
+    <span><b>第 3 步 · 比</b><br>录音立刻出现，点播放听自己，或连着对比原声</span>
+  </div>
+
+  <nav class="lessons" id="lessons" aria-label="选择课文"></nav>
+
+  <section class="studio rise2" aria-label="跟读播放器与录音台">
+    <div class="studio-in">
+      <div class="meta">
+        <div>
+          <h2><span id="lessonTitle"></span><span class="en-title" id="lessonTitleEn"></span></h2>
+          <p id="lessonScene"></p>
+        </div>
+        <span class="badge" id="lessonBadge"></span>
+      </div>
+      <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+
+      <div class="who">
+        <span class="tag" id="whoTag"></span>
+        <span id="sentPos"></span>
+      </div>
+      <p id="sentence" lang="en"></p>
+      <p id="zh"></p>
+      <p id="focus"></p>
+
+      <div class="playrow">
+        <button class="navbtn" id="prevBtn" type="button" aria-label="上一句">⏮</button>
+        <div class="audiowrap" id="audioWrap">
+          <audio id="origAudio" controls preload="auto" playsinline aria-label="原声播放条，点左边的播放键开始跟读"></audio>
+        </div>
+        <button class="navbtn" id="nextBtn" type="button" aria-label="下一句">⏭</button>
+      </div>
+      <p id="playStatus" role="status"></p>
+
+      <div class="opts">
+        <label>语速
+          <select id="speedSel" aria-label="语速">
+            <option value="0.75">0.75 倍（慢）</option>
+            <option value="1" selected>原速</option>
+            <option value="1.15">1.15 倍</option>
+          </select>
+        </label>
+        <label>每句循环
+          <select id="repeatSel" aria-label="每句循环次数">
+            <option value="1">1 遍</option>
+            <option value="3" selected>3 遍</option>
+            <option value="5">5 遍</option>
+          </select>
+        </label>
+        <label>盲听（藏英文）
+          <button class="tog" id="blindBtn" type="button" aria-pressed="false">关</button>
+        </label>
+        <label>显示中文
+          <button class="tog on" id="zhBtn" type="button" aria-pressed="true">开</button>
+        </label>
+      </div>
+
+      <div class="recbox">
+        <h3>录我的跟读</h3>
+        <p class="sub">念这句英文，录完马上就能听自己的发音，和原声比语调、连读和重音。</p>
+        <button id="recBtn" type="button" aria-label="开始录音">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+          <span id="recBtnText">点我录音</span>
+        </button>
+        <div id="recTimer" aria-hidden="true"></div>
+        <p id="recState" role="status">还没录这一句。先听一遍原声，再点大红键开口。</p>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <div id="recError" role="alert"></div>
+        <div class="recalt">
+          <button class="compare" id="compareBtn" type="button" disabled>对比播放：原声 → 我的</button>
+          <label class="filebtn">上传录音回听
+            <input type="file" id="uploadInput" accept="audio/*" aria-label="上传录音文件回听对比">
+          </label>
+        </div>
+        <div id="takes" aria-live="polite"></div>
+      </div>
+    </div>
+    <ol class="sentlist" id="sentList" aria-label="本课句子"></ol>
+  </section>
+
+  <p class="foot">
+    <b>录音存在哪：</b>只留在这张页面里回听，不上传、不保存；刷新页面就没了。想让我纠音，点录音旁边的「下载」存下来，再发到聊天里给我；或者直接在聊天里发语音也一样。<br>
+    <b>如果麦克风被拦：</b>页面会直接告诉你是哪种拦法。最常见的是没给授权——在浏览器地址栏左边的站点设置里把麦克风改成「允许」，刷新再测；手机上还要确认 Muse / 浏览器在系统设置里有麦克风权限。
+  </p>
+</main>
+
+<script>
+var LESSONS = [{"id": "intro", "kind": "独白", "level": 1, "scene": "第一次见面，把自己说清楚", "sentences": [{"en": "Hi, I'm Yang. I'm a college student from China.", "focus": "I'm 连读成一个音节，别说成 I am 两个重音。", "speaker": "A", "zh": "你好，我是杨哥，来自中国，是一名大学生。", "audioKey": "l1s1"}, {"en": "I trade crypto, and I'm really into on-chain data.", "focus": "be into something = 对某事很着迷、很上头。", "speaker": "A", "zh": "我做加密货币交易，特别喜欢研究链上数据。", "audioKey": "l1s2"}, {"en": "I've been learning English because I want to talk with people from all over the world.", "focus": "I've been learning 是现在完成进行时，强调“一直在学”。", "speaker": "A", "zh": "我一直在学英语，因为我想和世界各地的人交流。", "audioKey": "l1s3"}, {"en": "My English isn't perfect yet, but I'm working on it every day.", "focus": "work on it = 正在改进它，口语里非常常用。", "speaker": "A", "zh": "我的英语还不完美，但我每天都在努力。", "audioKey": "l1s4"}, {"en": "In my free time, I like watching markets, reading, and hanging out with friends.", "focus": "hang out with friends = 和朋友闲逛聚会。", "speaker": "A", "zh": "空闲时间我喜欢看行情、读书、和朋友待在一起。", "audioKey": "l1s5"}, {"en": "It's really nice to meet you. I hope we can stay in touch.", "focus": "stay in touch 是告别时的固定说法，整句背下来。", "speaker": "A", "zh": "很高兴认识你，希望我们能保持联系。", "audioKey": "l1s6"}], "title": "自我介绍", "titleEn": "Introducing Yourself"}, {"id": "small-talk", "kind": "对话", "level": 1, "scene": "和外国朋友打开话匣子", "sentences": [{"en": "Hey, how's it going? I haven't seen you in a while.", "focus": "How's it going 是最日常的打招呼，比 How are you 更口语。", "speaker": "B", "zh": "嘿，最近怎么样？好久没见你了。", "audioKey": "l2s1"}, {"en": "Pretty good, thanks. I've just been busy with school and trading.", "focus": "Pretty good 里的 pretty 是“相当、挺”的意思。", "speaker": "A", "zh": "挺好的，谢谢。就是忙着上学和交易。", "audioKey": "l2s2"}, {"en": "That sounds intense. Do you ever take a break?", "focus": "take a break = 休息一下；intense = 强度很大。", "speaker": "B", "zh": "听起来很拼。你都不休息的吗？", "audioKey": "l2s3"}, {"en": "Sometimes. On weekends I try to get outside and clear my head.", "focus": "clear my head = 让脑子清醒、放空。", "speaker": "A", "zh": "偶尔。周末我会尽量出去走走，放空一下。", "audioKey": "l2s4"}, {"en": "We should grab coffee sometime and catch up properly.", "focus": "grab coffee = 随便喝杯咖啡；catch up = 聊近况。", "speaker": "B", "zh": "我们应该找个时间喝杯咖啡，好好聊聊近况。", "audioKey": "l2s5"}, {"en": "I'd love that. Let me know when you're free.", "focus": "Let me know when... 是约时间的万能句式。", "speaker": "A", "zh": "好啊。你有空的时候告诉我。", "audioKey": "l2s6"}], "title": "日常寒暄", "titleEn": "Small Talk"}, {"id": "coffee", "kind": "对话", "level": 1, "scene": "在国外点单不怯场", "sentences": [{"en": "Hi there, what can I get for you today?", "focus": "What can I get for you 是店员的标准开场白，听懂即可。", "speaker": "B", "zh": "你好，今天想来点什么？", "audioKey": "l3s1"}, {"en": "Could I get a large iced latte, please? Less sugar, if that's okay.", "focus": "Could I get... 比 I want 礼貌得多，点单首选。", "speaker": "A", "zh": "请给我一杯大杯冰拿铁，少糖，可以吗？", "audioKey": "l3s2"}, {"en": "Sure thing. Is that for here or to go?", "focus": "for here or to go 是必答题，整组记住。", "speaker": "B", "zh": "没问题。堂食还是带走？", "audioKey": "l3s3"}, {"en": "To go, thanks. Oh, and could I also get a croissant?", "focus": "Oh, and... 是临时加东西的自然说法。", "speaker": "A", "zh": "带走，谢谢。哦，再加一个可颂可以吗？", "audioKey": "l3s4"}, {"en": "Of course. That'll be nine fifty altogether.", "focus": "nine fifty = 9.50 美元，价格这样读。", "speaker": "B", "zh": "当然。一共九块五。", "audioKey": "l3s5"}, {"en": "Here you go. Keep the change, and thanks a lot.", "focus": "Here you go 递东西时说；keep the change = 不用找零。", "speaker": "A", "zh": "给你。不用找了，非常感谢。", "audioKey": "l3s6"}], "title": "点咖啡与吃饭", "titleEn": "Ordering Food & Coffee"}, {"id": "getting-around", "kind": "对话", "level": 2, "scene": "迷路了也能问明白", "sentences": [{"en": "Excuse me, could you tell me how to get to the train station?", "focus": "Excuse me 开头 + could you tell me，问路黄金句式。", "speaker": "A", "zh": "打扰一下，请问去火车站怎么走？", "audioKey": "l4s1"}, {"en": "Sure. Go straight for two blocks, then turn left at the bank.", "focus": "block = 街区；turn left at... = 在某处左转。", "speaker": "B", "zh": "好的。直走两个街区，在银行那里左转。", "audioKey": "l4s2"}, {"en": "Is it within walking distance, or should I take a bus?", "focus": "within walking distance = 步行可达，整块背。", "speaker": "A", "zh": "走路能到吗，还是我应该坐公交？", "audioKey": "l4s3"}, {"en": "It's about a ten-minute walk. You really can't miss it.", "focus": "a ten-minute walk 里 minute 不加 s。", "speaker": "B", "zh": "大概走十分钟。你肯定不会错过的。", "audioKey": "l4s4"}, {"en": "Perfect, thank you so much. I really appreciate it.", "focus": "I really appreciate it 比 thank you 更真诚一档。", "speaker": "A", "zh": "太好了，非常感谢。我真的很感激。", "audioKey": "l4s5"}, {"en": "No problem at all. Have a great day!", "focus": "No problem at all 是最自然的“不客气”。", "speaker": "B", "zh": "完全没问题。祝你今天愉快！", "audioKey": "l4s6"}], "title": "问路与出行", "titleEn": "Getting Around"}, {"id": "trading", "kind": "对话", "level": 2, "scene": "和圈内人聊行情、聊仓位", "sentences": [{"en": "So, what do you think about the market right now?", "focus": "What do you think about... 是聊任何话题的万能开场。", "speaker": "B", "zh": "所以，你怎么看现在的市场？", "audioKey": "l5s1"}, {"en": "Honestly, I think we're in a sideways market. I'm mostly sitting on my hands.", "focus": "sit on my hands = 按兵不动，交易圈地道说法。", "speaker": "A", "zh": "说实话，我觉得现在是震荡市，我基本在观望不动。", "audioKey": "l5s2"}, {"en": "Same here. I got burned chasing pumps last cycle.", "focus": "get burned = 吃亏、被套；chase pumps = 追涨。", "speaker": "B", "zh": "我也是。上一轮追涨把我亏惨了。", "audioKey": "l5s3"}, {"en": "The biggest lesson I learned is to protect my capital first.", "focus": "protect my capital first，和你自己的复盘完全对得上。", "speaker": "A", "zh": "我学到的最大教训是，先保护好本金。", "audioKey": "l5s4"}, {"en": "Are you holding anything long term, or do you just trade short term?", "focus": "long term / short term 作状语时不加连字符。", "speaker": "B", "zh": "你有长期持仓吗，还是只做短线？", "audioKey": "l5s5"}, {"en": "A bit of both. I hold some Bitcoin, and I trade smaller positions on the side.", "focus": "A bit of both = 两者都有；on the side = 顺带、另外。", "speaker": "A", "zh": "都有。我持有一些比特币，另外用小仓位做交易。", "audioKey": "l5s6"}], "title": "聊聊交易", "titleEn": "Talking About Trading"}, {"id": "opinions", "kind": "独白", "level": 2, "scene": "同意、不同意、说清理由", "sentences": [{"en": "In my opinion, learning a language is more about habits than talent.", "focus": "more about A than B = 与其说 B 不如说 A。", "speaker": "A", "zh": "在我看来，学语言靠的是习惯，而不是天赋。", "audioKey": "l6s1"}, {"en": "I used to think I needed to be perfect before I started speaking.", "focus": "used to = 以前常常（现在不了）。", "speaker": "A", "zh": "我以前总觉得，要先说得完美才能开口。", "audioKey": "l6s2"}, {"en": "But actually, making mistakes is how you get better.", "focus": "But actually 开头转折，口语里非常自然。", "speaker": "A", "zh": "但其实，犯错正是你进步的方式。", "audioKey": "l6s3"}, {"en": "On the other hand, I understand why people feel nervous about it.", "focus": "On the other hand 引出另一面，讨论时很好用。", "speaker": "A", "zh": "另一方面，我也理解人们为什么会紧张。", "audioKey": "l6s4"}, {"en": "At the end of the day, consistency beats intensity.", "focus": "At the end of the day = 说到底；beats = 胜过。", "speaker": "A", "zh": "说到底，坚持比强度更重要。", "audioKey": "l6s5"}, {"en": "That's just my take, though. What do you think?", "focus": "my take = 我的看法；句尾 though 语气变柔和。", "speaker": "A", "zh": "不过这只是我的看法。你觉得呢？", "audioKey": "l6s6"}], "title": "表达观点", "titleEn": "Sharing Your Opinions"}, {"id": "plans", "kind": "对话", "level": 2, "scene": "约人、改期、确认", "sentences": [{"en": "Are you free this Saturday afternoon?", "focus": "Are you free... 约人第一句。", "speaker": "B", "zh": "你这周六下午有空吗？", "audioKey": "l7s1"}, {"en": "Let me check my schedule. I think I'm free after three.", "focus": "Let me check... 给自己争取思考时间的地道说法。", "speaker": "A", "zh": "我看一下日程。我觉得三点之后有空。", "audioKey": "l7s2"}, {"en": "Great. How about we meet at the park around four?", "focus": "How about we... 提建议的万能句式。", "speaker": "B", "zh": "太好了。四点左右在公园见怎么样？", "audioKey": "l7s3"}, {"en": "Sounds good to me. Should I bring anything?", "focus": "Sounds good to me = 我没意见，就这么定。", "speaker": "A", "zh": "我觉得可以。需要我带什么吗？", "audioKey": "l7s4"}, {"en": "Just bring yourself. I'll text you if anything changes.", "focus": "Just bring yourself 是客气的“什么都不用带”。", "speaker": "B", "zh": "人来就行。有变化我发消息给你。", "audioKey": "l7s5"}, {"en": "Perfect, see you then. Looking forward to it!", "focus": "Looking forward to it 省略主语，口语里很常见。", "speaker": "A", "zh": "好，到时见。很期待！", "audioKey": "l7s6"}], "title": "约时间与安排", "titleEn": "Making Plans"}, {"id": "travel", "kind": "对话", "level": 3, "scene": "出国旅行用得上的一课", "sentences": [{"en": "Hi, I have a reservation under the name Yang.", "focus": "under the name... = 以某名字预订，酒店机场通用。", "speaker": "A", "zh": "你好，我有一个以 Yang 为名字的预订。", "audioKey": "l8s1"}, {"en": "Welcome! Could I see your passport, please?", "focus": "Could I see... 是服务人员礼貌索要证件的说法。", "speaker": "B", "zh": "欢迎！可以看一下您的护照吗？", "audioKey": "l8s2"}, {"en": "Of course, here it is. Is breakfast included in the room rate?", "focus": "Is ... included in... 问包含什么的标准句式。", "speaker": "A", "zh": "当然，给您。房费含早餐吗？", "audioKey": "l8s3"}, {"en": "Yes, breakfast is served from seven to ten on the second floor.", "focus": "is served = 供应；from seven to ten 时间段。", "speaker": "B", "zh": "含的，早餐七点到十点在二楼供应。", "audioKey": "l8s4"}, {"en": "Great. One more thing — what's the Wi-Fi password?", "focus": "One more thing — 补充提问的自然过渡。", "speaker": "A", "zh": "好的。还有一件事，Wi-Fi 密码是什么？", "audioKey": "l8s5"}, {"en": "It's on the card in your room. Enjoy your stay!", "focus": "Enjoy your stay 是酒店告别语，听懂回一句 thanks 即可。", "speaker": "B", "zh": "在您房间的卡片上。祝您入住愉快！", "audioKey": "l8s6"}], "title": "旅行与入住", "titleEn": "Travel & Hotels"}];
+
+var $ = function(id){ return document.getElementById(id); };
+var lessonIdx = 0, sentIdx = 0;
+var blind = false, showZh = true;
+var practiced = {};           // "lesson-sent" -> true
+var takes = {};               // "lesson-sent" -> [{url,dur,label,ext}]
+var repeatsLeft = 0, gapTimer = null, session = 0, comparing = false;
+
+var orig = $("origAudio");
+
+function lesson(){ return LESSONS[lessonIdx]; }
+function sent(){ return lesson().sentences[sentIdx]; }
+function key(){ return lessonIdx + "-" + sentIdx; }
+function audioSrc(s){ return "assets/audio/" + s.audioKey + ".mp3"; }
+
+/* ---------- 课文与句子渲染 ---------- */
+function renderLessons(){
+  var nav = $("lessons"); nav.innerHTML = "";
+  LESSONS.forEach(function(l, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = (i+1) + ". " + l.title;
+    if (i === lessonIdx) b.className = "on";
+    b.setAttribute("aria-pressed", i === lessonIdx ? "true" : "false");
+    b.onclick = function(){ stopPlayback(); lessonIdx = i; sentIdx = 0; renderAll(); };
+    nav.appendChild(b);
+  });
+}
+
+function renderSentence(){
+  var l = lesson(), s = sent(), total = l.sentences.length;
+  $("lessonTitle").textContent = l.title;
+  $("lessonTitleEn").textContent = l.titleEn;
+  $("lessonScene").textContent = l.scene + " · " + l.kind + " · " + total + " 句";
+  $("lessonBadge").textContent = "难度 L" + l.level;
+  var done = 0;
+  for (var i = 0; i < total; i++) if (practiced[lessonIdx + "-" + i]) done++;
+  $("progBar").style.width = (total ? done/total*100 : 0) + "%";
+  var tag = $("whoTag");
+  if (l.kind === "对话"){
+    tag.textContent = s.speaker === "A" ? "A · 男声（你模仿的）" : "B · 女声（对方）";
+    tag.className = "tag" + (s.speaker === "A" ? " mine" : "");
+  } else {
+    tag.textContent = "独白 · 男声（你模仿的）";
+    tag.className = "tag mine";
+  }
+  $("sentPos").textContent = "第 " + (sentIdx+1) + " / " + total + " 句 · 已练 " + done + "/" + total;
+  var el = $("sentence");
+  el.textContent = s.en;
+  el.className = blind ? "blind" : "";
+  $("zh").textContent = s.zh;
+  $("zh").style.display = showZh ? "" : "none";
+  $("focus").textContent = "提示：" + s.focus;
+  $("prevBtn").disabled = sentIdx === 0;
+  $("nextBtn").disabled = sentIdx >= total - 1;
+  if (orig.getAttribute("src") !== audioSrc(s)) orig.src = audioSrc(s);
+  orig.playbackRate = parseFloat($("speedSel").value);
+  setPlayStatus("点播放条左边的播放键，原声连放 " + $("repeatSel").value + " 遍，跟着大声念。");
+  renderSentList();
+  renderTakes();
+  updateRecStateIdle();
+}
+
+function renderSentList(){
+  var ol = $("sentList"); ol.innerHTML = "";
+  lesson().sentences.forEach(function(s, i){
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.type = "button";
+    if (i === sentIdx) b.className = "cur";
+    b.setAttribute("aria-label", "跳到第 " + (i+1) + " 句");
+    var num = document.createElement("span");
+    var isDone = !!practiced[lessonIdx + "-" + i];
+    num.className = "num" + (isDone ? " done" : "");
+    num.textContent = isDone ? "✓" : String(i+1);
+    var en = document.createElement("span");
+    en.className = "en" + (blind ? " blind" : "");
+    en.lang = "en"; en.textContent = s.en;
+    b.appendChild(num); b.appendChild(en);
+    if (takes[lessonIdx + "-" + i] && takes[lessonIdx + "-" + i].length){
+      var m = document.createElement("span");
+      m.className = "recmark"; m.textContent = "● 已录 " + takes[lessonIdx + "-" + i].length;
+      b.appendChild(m);
+    }
+    b.onclick = function(){ jump(i); };
+    li.appendChild(b); ol.appendChild(li);
+  });
+}
+
+function renderAll(){ renderLessons(); renderSentence(); }
+
+function jump(i){
+  stopPlayback();
+  sentIdx = Math.max(0, Math.min(lesson().sentences.length - 1, i));
+  renderSentence();
+}
+$("prevBtn").onclick = function(){ jump(sentIdx - 1); };
+$("nextBtn").onclick = function(){ jump(sentIdx + 1); };
+$("speedSel").onchange = function(){ orig.playbackRate = parseFloat(this.value); };
+$("repeatSel").onchange = function(){ setPlayStatus("点播放条左边的播放键，原声连放 " + this.value + " 遍，跟着大声念。"); };
+$("blindBtn").onclick = function(){
+  blind = !blind;
+  this.textContent = blind ? "开" : "关";
+  this.className = "tog" + (blind ? " on" : "");
+  this.setAttribute("aria-pressed", blind ? "true" : "false");
+  renderSentence();
+};
+$("zhBtn").onclick = function(){
+  showZh = !showZh;
+  this.textContent = showZh ? "开" : "关";
+  this.className = "tog" + (showZh ? " on" : "");
+  this.setAttribute("aria-pressed", showZh ? "true" : "false");
+  renderSentence();
+};
+
+/* ---------- 原声播放：原生播放条为主，循环靠 ended 事件 ---------- */
+function setPlayStatus(t){ $("playStatus").textContent = t; }
+
+function stopPlayback(){
+  session++;
+  repeatsLeft = 0;
+  if (gapTimer){ clearTimeout(gapTimer); gapTimer = null; }
+  if (!orig.paused) orig.pause();
+  $("audioWrap").classList.remove("tapme");
+}
+
+orig.addEventListener("play", function(){
+  $("audioWrap").classList.remove("tapme");
+  orig.playbackRate = parseFloat($("speedSel").value);
+  practiced[key()] = true;
+  if (repeatsLeft === 0){
+    session++;
+    repeatsLeft = parseInt($("repeatSel").value, 10);
+  }
+  var total = parseInt($("repeatSel").value, 10);
+  var pass = total - repeatsLeft + 1;
+  setPlayStatus("正在放第 " + pass + " / " + total + " 遍，跟着原声大声念，慢半拍也没关系。");
+  renderSentList();
+  var l = lesson(), done = 0;
+  for (var i = 0; i < l.sentences.length; i++) if (practiced[lessonIdx + "-" + i]) done++;
+  $("progBar").style.width = (done / l.sentences.length * 100) + "%";
+  $("sentPos").textContent = "第 " + (sentIdx+1) + " / " + l.sentences.length + " 句 · 已练 " + done + "/" + l.sentences.length;
+});
+
+orig.addEventListener("pause", function(){
+  if (orig.ended || gapTimer) return;      // 播完或遍间间隔，不是用户叫停
+  if (repeatsLeft > 0){
+    session++; repeatsLeft = 0;
+    setPlayStatus("已暂停。点播放条左边的播放键，从这句重新连放 " + $("repeatSel").value + " 遍。");
+  }
+});
+
+orig.addEventListener("ended", function(){
+  if (repeatsLeft > 1){
+    repeatsLeft--;
+    var mySession = session;
+    var total = parseInt($("repeatSel").value, 10);
+    var nextPass = total - repeatsLeft + 1;
+    gapTimer = setTimeout(function(){
+      gapTimer = null;
+      if (mySession !== session) return;
+      try { orig.currentTime = 0; } catch(e){}
+      var p = orig.play();
+      if (p && p.catch) p.catch(function(){
+        if (mySession !== session) return;
+        $("audioWrap").classList.add("tapme");
+        setPlayStatus("点一下发亮的播放条左边的播放键，继续第 " + nextPass + " / " + total + " 遍。");
+      });
+    }, 450);
+  } else {
+    repeatsLeft = 0;
+    if (!comparing) setPlayStatus("这句放完了。点下面大红键，录一遍你自己的声音听听。");
+  }
+});
+
+orig.addEventListener("error", function(){
+  repeatsLeft = 0;
+  setPlayStatus("原声没加载出来。点播放条上的播放键重试，或切到下一句再回来。");
+});
+
+/* ---------- 麦克风：测一次、录多次，流保持打开复用 ---------- */
+var micStream = null, micState = "untested"; // untested | ok | bad
+var audioCtx = null, analyser = null, meterRaf = null;
+
+var meterEl = $("meter"), bars = [];
+for (var bi = 0; bi < 24; bi++){
+  var bar = document.createElement("i");
+  meterEl.appendChild(bar); bars.push(bar);
+}
+function drawMeter(level){ // level 0..1
+  var lit = Math.round(level * bars.length);
+  bars.forEach(function(b, i){
+    var h = i < lit ? 18 + (i / bars.length) * 82 : 8;
+    b.style.height = h + "%";
+    b.className = i < lit ? (i > bars.length * 0.82 ? "peak" : "hot") : "";
+  });
+}
+drawMeter(0);
+
+function startMeter(stream){
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    var data = new Uint8Array(analyser.frequencyBinCount);
+    var tick = function(){
+      if (!micStream){ drawMeter(0); return; }
+      analyser.getByteTimeDomainData(data);
+      var sum = 0;
+      for (var i = 0; i < data.length; i++){ var v = (data[i] - 128) / 128; sum += v * v; }
+      var rms = Math.sqrt(sum / data.length);
+      drawMeter(Math.min(1, rms * 3.2));
+      meterRaf = requestAnimationFrame(tick);
+    };
+    if (meterRaf) cancelAnimationFrame(meterRaf);
+    tick();
+  }catch(e){ /* 音量条只是反馈，失败不挡录音 */ }
+}
+
+function setMicUI(state, status, hint){
+  micState = state;
+  $("micDot").className = "dot" + (state === "ok" ? " ok" : state === "bad" ? " bad" : state === "live" ? " live" : "");
+  $("micStatus").textContent = status;
+  if (hint) $("micHint").textContent = hint;
+  $("micTestBtn").textContent = (state === "ok" || state === "live") ? "关闭麦克风" : "测麦克风";
+}
+
+function micErrorText(err){
+  if (!window.isSecureContext)
+    return "这个页面不在安全连接（HTTPS）下，浏览器不让用麦克风。请从 Muse 里正常打开这个空间再试。";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return "这个打开方式里浏览器没把麦克风接口给页面（多半是嵌入面板没放行）。换个打开方式试试：电脑上用 Chrome 打开、或手机上确认 Muse 有麦克风权限。实在开不了，就用下面的「上传录音回听」，或在聊天里发语音给我纠音。";
+  var name = err && err.name ? err.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "麦克风被拦下了。如果刚才弹出了授权框，点「允许」再测；如果没弹框就直接被拦，去浏览器地址栏左边的站点设置里把麦克风改成「允许」，手机上再确认系统设置里 Muse / 浏览器有麦克风权限，然后刷新页面点「测麦克风」。";
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return "没找到可用的麦克风。检查耳机/麦克风有没有插好、系统里有没有启用，再点「测麦克风」。";
+  if (name === "NotReadableError" || name === "AbortError")
+    return "麦克风被其他软件占用了（会议、录音类软件最常见）。关掉它们再点「测麦克风」。";
+  return "没能打开麦克风（" + (name || "未知原因") + "）。再点一次「测麦克风」试试；还不行就用「上传录音回听」，或在聊天里发语音给我。";
+}
+
+function ensureMic(){
+  if (micStream && micStream.active) return Promise.resolve(micStream);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined")
+    return Promise.reject(new Error("unsupported"));
+  return navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  }).then(function(stream){
+    micStream = stream;
+    startMeter(stream);
+    setMicUI("ok", "麦克风可用", "对着下面音量条说话，条子跳动就是收到你的声音了。现在点大红键就能录。");
+    hideRecError();
+    return stream;
+  });
+}
+
+function closeMic(){
+  if (recording) stopRecording();
+  if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
+  micStream = null;
+  if (meterRaf) cancelAnimationFrame(meterRaf);
+  drawMeter(0);
+  setMicUI("untested", "麦克风已关闭", "要用时点「测麦克风」重新测，授权过一次通常不用再弹框。");
+}
+
+$("micTestBtn").onclick = function(){
+  if (micState === "ok" || micState === "live"){ closeMic(); return; }
+  setMicUI("untested", "正在打开麦克风…", "如果弹出授权框，点「允许」。");
+  ensureMic().then(function(){
+    $("recState").textContent = "麦克风通了！点大红键，念这句英文。";
+  }).catch(function(err){
+    setMicUI("bad", "麦克风没打开", "原因和解决办法写在录音台的红框里了。");
+    showRecError(micErrorText(err && err.message === "unsupported" ? null : err));
+  });
+};
+
+/* ---------- 录音 ---------- */
+var recorder = null, chunks = [], recording = false, recStart = 0, recTimerInt = null, recKey = "";
+
+function pickMime(){
+  var cands = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+  for (var i = 0; i < cands.length; i++)
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+  return "";
+}
+function extFor(mime){
+  if (mime.indexOf("mp4") >= 0) return "m4a";
+  if (mime.indexOf("ogg") >= 0) return "ogg";
+  if (mime.indexOf("mpeg") >= 0) return "mp3";
+  return "webm";
+}
+function fmtDur(sec){
+  sec = Math.max(0, Math.round(sec));
+  return Math.floor(sec/60) + ":" + ("0" + (sec % 60)).slice(-2);
+}
+
+function showRecError(t){ var e = $("recError"); e.textContent = t; e.style.display = "block"; }
+function hideRecError(){ $("recError").style.display = "none"; }
+
+function updateRecStateIdle(){
+  if (recording) return;
+  var list = takes[key()] || [];
+  $("recState").textContent = list.length
+    ? "这一句已录 " + list.length + " 遍，在下面回听；不满意就再点大红键录一遍。"
+    : "还没录这一句。先听一遍原声，再点大红键开口。";
+  $("compareBtn").disabled = !list.length;
+}
+
+function startRecording(){
+  stopPlayback();
+  hideRecError();
+  ensureMic().then(function(stream){
+    chunks = [];
+    recKey = key();
+    var mime = pickMime();
+    try{
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    }catch(e){ recorder = new MediaRecorder(stream); }
+    recorder.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = finishRecording;
+    recorder.onerror = function(){
+      recording = false; syncRecBtn();
+      showRecError("录音中途出错了。再点大红键试一次；还不行就关掉麦克风重新测。");
+    };
+    recorder.start(250);
+    recording = true;
+    recStart = Date.now();
+    syncRecBtn();
+    setMicUI("live", "正在录音", "念完点大红键停，录音会立刻出现在下面。");
+    $("recState").textContent = "正在录…大声念这句，音量条跳动说明声音进去了。";
+    recTimerInt = setInterval(function(){
+      var s = (Date.now() - recStart) / 1000;
+      $("recTimer").textContent = fmtDur(s);
+      if (s >= 60) stopRecording();
+    }, 200);
+    $("recTimer").textContent = "0:00";
+  }).catch(function(err){
+    setMicUI("bad", "麦克风没打开", "原因和解决办法写在录音台的红框里了。");
+    showRecError(micErrorText(err && err.message === "unsupported" ? null : err));
+  });
+}
+
+function stopRecording(){
+  if (recorder && recorder.state !== "inactive") recorder.stop();
+}
+
+function finishRecording(){
+  recording = false;
+  clearInterval(recTimerInt);
+  $("recTimer").textContent = "";
+  syncRecBtn();
+  if (micStream) setMicUI("ok", "麦克风可用", "对着音量条说话，条子跳动就是收到你的声音了。");
+  var dur = (Date.now() - recStart) / 1000;
+  var type = (recorder && recorder.mimeType) || "audio/webm";
+  var blob = new Blob(chunks, { type: type });
+  chunks = [];
+  if (!blob.size){
+    showRecError("这遍没录到声音（文件是空的）。确认麦克风没被静音，再录一遍。");
+    updateRecStateIdle();
+    return;
+  }
+  var url = URL.createObjectURL(blob);
+  if (!takes[recKey]) takes[recKey] = [];
+  takes[recKey].push({ url: url, dur: dur, ext: extFor(type), label: "我的录音" });
+  practiced[recKey] = true;
+  renderSentList();
+  renderTakes(true);
+  $("recState").textContent = "录好了！点下面录音的播放键听自己，或点「对比播放」连着听原声和你的。";
+  // 试着自动放一遍；被拦也不装死，播放条就在下面
+  var first = document.querySelector("#takes .take.newest audio");
+  if (first){
+    var p = first.play();
+    if (p && p.catch) p.catch(function(){
+      $("recState").textContent = "录好了！点下面录音左边的播放键，就能听自己的发音。";
+    });
+  }
+}
+
+function syncRecBtn(){
+  var b = $("recBtn");
+  b.className = recording ? "recording" : "";
+  b.id = "recBtn";
+  $("recBtnText").textContent = recording ? "点我停止" : "点我录音";
+  b.setAttribute("aria-label", recording ? "停止录音" : "开始录音");
+}
+
+$("recBtn").onclick = function(){ recording ? stopRecording() : startRecording(); };
+
+/* ---------- 录音列表 / 上传 / 对比 ---------- */
+function renderTakes(autoplayNewest){
+  var box = $("takes"); box.innerHTML = "";
+  var list = takes[key()] || [];
+  $("compareBtn").disabled = !list.length;
+  list.forEach(function(t, i){
+    var div = document.createElement("div");
+    div.className = "take" + (i === list.length - 1 ? " newest" : "");
+    var head = document.createElement("div"); head.className = "thead";
+    var title = document.createElement("b");
+    title.textContent = t.label + " · 第 " + (i+1) + " 遍";
+    var dur = document.createElement("span");
+    dur.textContent = t.dur ? fmtDur(t.dur) : "";
+    var sp = document.createElement("span"); sp.className = "sp";
+    var dl = document.createElement("a");
+    dl.className = "mini"; dl.href = t.url;
+    dl.download = "跟读-" + lesson().title + "-第" + (sentIdx+1) + "句-第" + (i+1) + "遍." + t.ext;
+    dl.textContent = "下载";
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "mini"; del.textContent = "删掉";
+    del.onclick = function(){
+      URL.revokeObjectURL(t.url);
+      list.splice(i, 1);
+      renderTakes(); renderSentList(); updateRecStateIdle();
+    };
+    head.appendChild(title); head.appendChild(dur); head.appendChild(sp);
+    head.appendChild(dl); head.appendChild(del);
+    var au = document.createElement("audio");
+    au.controls = true; au.preload = "auto"; au.src = t.url;
+    au.setAttribute("playsinline", "");
+    au.setAttribute("aria-label", "回听" + t.label + "第 " + (i+1) + " 遍");
+    div.appendChild(head); div.appendChild(au);
+    box.appendChild(div);
+  });
+}
+
+$("uploadInput").onchange = function(){
+  var f = this.files && this.files[0];
+  this.value = "";
+  if (!f) return;
+  hideRecError();
+  if (!takes[key()]) takes[key()] = [];
+  takes[key()].push({
+    url: URL.createObjectURL(f), dur: 0,
+    ext: (f.name.split(".").pop() || "audio").toLowerCase(), label: "上传的录音"
+  });
+  practiced[key()] = true;
+  renderTakes(); renderSentList();
+  $("recState").textContent = "上传好了，点下面播放键回听，再和原声对比。";
+};
+
+$("compareBtn").onclick = function(){
+  var list = takes[key()] || [];
+  if (!list.length) return;
+  stopPlayback();
+  var mine = document.querySelector("#takes .take.newest audio");
+  setPlayStatus("对比播放：先原声，再你的录音。听语调和重音差在哪。");
+  comparing = true;
+  var onEnded = function(){
+    comparing = false;
+    orig.removeEventListener("ended", onEnded);
+    if (!mine) return;
+    try { mine.currentTime = 0; } catch(e){}
+    var p = mine.play();
+    if (p && p.catch) p.catch(function(){
+      $("recState").textContent = "原声放完了，点下面录音的播放键听你的。";
+    });
+  };
+  orig.addEventListener("ended", onEnded);
+  try { orig.currentTime = 0; } catch(e){}
+  repeatsLeft = 1;
+  var p = orig.play();
+  if (p && p.catch) p.catch(function(){
+    comparing = false;
+    orig.removeEventListener("ended", onEnded);
+    repeatsLeft = 0;
+    $("audioWrap").classList.add("tapme");
+    setPlayStatus("点一下发亮的播放条左边的播放键听原声，听完再点下面录音听你的。");
+  });
+};
+
+window.addEventListener("pagehide", function(){
+  if (micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
+});
+
+renderAll();
+</script>
+</body>
+</html>
