@@ -9,6 +9,12 @@
 <style>
   button, select, input, label.filebtn { min-height: 2.75rem; }
   body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  #scoreBox{ display:none; margin-top:12px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); text-align:left; font-size:15px; line-height:1.7; }
+  #scoreBox .score{ font-size:22px; font-weight:800; color:#e8b34b; }
+  #scoreBox .miss{ color:#ff7a66; text-decoration:underline wavy rgba(255,122,102,.6); }
+  #scoreBox .ok{ color:#9fd8a8; }
+  #scoreBox .tip{ color:#c9ccd4; font-size:13px; margin-top:6px; }
 </style>
 <style>
   * { box-sizing: border-box; }
@@ -296,6 +302,7 @@
         <p id="recState" role="status">还没录这一句。先听一遍原声，再点大红键开口。</p>
         <div class="meter" id="meter" aria-hidden="true"></div>
         <div id="recError" role="alert"></div>
+        <div id="scoreBox" aria-live="polite"></div>
         <div class="recalt">
           <button class="compare" id="compareBtn" type="button" disabled>对比播放：原声 → 我的</button>
           <label class="filebtn">上传录音回听
@@ -645,6 +652,9 @@ function startRecording(){
       showRecError("录音中途出错了。再点大红键试一次；还不行就关掉麦克风重新测。");
     };
     recorder.start(250);
+    recTarget = sent().en;
+    $("scoreBox").style.display="none";
+    startRecog();
     recording = true;
     recStart = Date.now();
     syncRecBtn();
@@ -663,6 +673,7 @@ function startRecording(){
 }
 
 function stopRecording(){
+  stopRecog();
   if (recorder && recorder.state !== "inactive") recorder.stop();
 }
 
@@ -697,6 +708,61 @@ function finishRecording(){
     });
   }
 }
+
+
+/* ---------- 语音识别即时纠音 ---------- */
+var recog = null, recTarget = "";
+function normWords(t){
+  return t.toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
+}
+function scoreTranscript(heard){
+  var target = normWords(recTarget), got = normWords(heard);
+  // LCS 对齐，找出目标句里没被识别到的词
+  var m=target.length, n=got.length, dp=[];
+  for(var i=0;i<=m;i++){ dp.push(new Array(n+1).fill(0)); }
+  for(i=m-1;i>=0;i--) for(var j=n-1;j>=0;j--)
+    dp[i][j] = target[i]===got[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  var hit=new Array(m).fill(false); i=0; j=0;
+  while(i<m && j<n){
+    if(target[i]===got[j]){ hit[i]=true; i++; j++; }
+    else if(dp[i+1][j]>=dp[i][j+1]) i++; else j++;
+  }
+  var matched=hit.filter(Boolean).length;
+  var pct=m?Math.round(matched/m*100):0;
+  var box=$("scoreBox"); box.style.display="block";
+  var words=target.map(function(w,idx){
+    return '<span class="'+(hit[idx]?'ok':'miss')+'">'+w+'</span>';
+  }).join(' ');
+  var verdict = pct>=90 ? "非常接近原声了，这句可以过。" :
+    pct>=70 ? "大体对了，红色的词是没被听清的，重点重念这几个。" :
+    pct>=40 ? "有一半没被听清。先慢速跟读原声 3 遍，再录。" :
+               "识别到的很少。先确认在念这一句、声音够大，再跟读原声慢练。";
+  box.innerHTML = '<span class="score">'+pct+' 分</span>　小琪听到的你：<br>'+words+
+    '<div class="tip">'+verdict+'<br>绿色=听清了，红色波浪线=没听清（多半是发音或连读问题）。想让我逐句细纠，把录音下载发到聊天里。</div>';
+}
+function startRecog(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var box=$("scoreBox");
+  if(!SR){
+    box.style.display="block";
+    box.innerHTML='<div class="tip">这个浏览器不支持语音识别打分（Chrome 支持）。录音回听照常可用；想纠音就把录音下载发到聊天里给我。</div>';
+    return;
+  }
+  try{
+    recog=new SR(); recog.lang="en-US"; recog.interimResults=false; recog.maxAlternatives=1;
+    recog.onresult=function(e){
+      var heard=e.results[0][0].transcript;
+      scoreTranscript(heard);
+    };
+    recog.onerror=function(e){
+      if(e.error==="no-speech"||e.error==="aborted") return;
+      box.style.display="block";
+      box.innerHTML='<div class="tip">语音识别没跑通（'+e.error+'）。识别服务在国内网络下可能连不上；录音回听不受影响，想纠音把录音下载发到聊天里给我，我逐句纠。</div>';
+    };
+    recog.start();
+  }catch(e){ /* 识别失败不挡录音 */ }
+}
+function stopRecog(){ if(recog){ try{ recog.stop(); }catch(e){} recog=null; } }
 
 function syncRecBtn(){
   var b = $("recBtn");
