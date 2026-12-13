@@ -363,7 +363,7 @@ function renderSentence(){
   $("progBar").style.width = (total ? done/total*100 : 0) + "%";
   var tag = $("whoTag");
   if (l.kind === "对话"){
-    tag.textContent = s.speaker === "A" ? "A · 男声（你模仿的）" : "B · 女声（对方）";
+    tag.textContent = s.speaker === "A" ? "A · 男声（你模仿的）" : "B · 男声（对方）";
     tag.className = "tag" + (s.speaker === "A" ? " mine" : "");
   } else {
     tag.textContent = "独白 · 男声（你模仿的）";
